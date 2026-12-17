@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+models/
+.DS_Store
+# Orange autosaves next to the workflow
+*.ows.bak
