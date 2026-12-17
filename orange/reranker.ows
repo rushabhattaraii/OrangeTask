@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<scheme version="2.0" title="Reply reranker" description="Reward model on v3 preference pairs; best-of-n on v5 candidates">
+	<nodes>
+		<node id="0" name="File" qualified_name="Orange.widgets.data.owfile.OWFile" project_name="" version="" title="Preference pairs v3" position="(60, 120)" />
+		<node id="1" name="Python Script" qualified_name="Orange.widgets.data.owpythonscript.OWPythonScript" project_name="" version="" title="Feature builder" position="(240, 120)" />
+		<node id="2" name="Logistic Regression" qualified_name="Orange.widgets.model.owlogisticregression.OWLogisticRegression" project_name="" version="" title="Reward model" position="(420, 260)" />
+		<node id="3" name="Test and Score" qualified_name="Orange.widgets.evaluate.owtestandscore.OWTestAndScore" project_name="" version="" title="Test and Score" position="(620, 120)" />
+		<node id="4" name="Data Table" qualified_name="Orange.widgets.data.owtable.OWTable" project_name="" version="" title="Reward weights" position="(620, 300)" />
+		<node id="5" name="File" qualified_name="Orange.widgets.data.owfile.OWFile" project_name="" version="" title="Candidates v5" position="(60, 440)" />
+		<node id="6" name="Python Script" qualified_name="Orange.widgets.data.owpythonscript.OWPythonScript" project_name="" version="" title="Best-of-n" position="(420, 440)" />
+	</nodes>
+	<links>
+		<link id="0" source_node_id="0" sink_node_id="1" source_channel="Data" sink_channel="Data" enabled="true" source_channel_id="data" sink_channel_id="data" />
+		<link id="1" source_node_id="1" sink_node_id="2" source_channel="Data" sink_channel="Data" enabled="true" source_channel_id="data" sink_channel_id="data" />
+		<link id="2" source_node_id="1" sink_node_id="3" source_channel="Data" sink_channel="Data" enabled="true" source_channel_id="data" sink_channel_id="train_data" />
+		<link id="3" source_node_id="2" sink_node_id="3" source_channel="Learner" sink_channel="Learner" enabled="true" source_channel_id="learner" sink_channel_id="learner" />
+		<link id="4" source_node_id="2" sink_node_id="4" source_channel="Coefficients" sink_channel="Data" enabled="true" source_channel_id="coefficients" sink_channel_id="data" />
+		<link id="5" source_node_id="5" sink_node_id="6" source_channel="Data" sink_channel="Data" enabled="true" source_channel_id="data" sink_channel_id="data" />
+		<link id="6" source_node_id="2" sink_node_id="6" source_channel="Model" sink_channel="Classifier" enabled="true" source_channel_id="model" sink_channel_id="classifier" />
+	</links>
+	<annotations />
+	<thumbnail />
+	<node_properties>
+		<properties node_id="0" format="pickle">gASVaQEAAAAAAAB9lCiMC2FjdGl2ZV9wYXRolIweb3Jhbmdld2lkZ2V0LnV0aWxzLmZpbGVkaWFs
+b2dzlIwKUmVjZW50UGF0aJSTlCmBlH2UKIwHYWJzcGF0aJSMPC9Vc2Vycy9TaGFyZWQvT3Jhbmdl
+VGFzay9kYXRhL3Byb2Nlc3NlZC9yZXBsaWVzX3BhaXJzX3YzLnRhYpSMBnByZWZpeJSMB2Jhc2Vk
+aXKUjAdyZWxwYXRolIwmLi4vZGF0YS9wcm9jZXNzZWQvcmVwbGllc19wYWlyc192My50YWKUjAV0
+aXRsZZSMAJSMBXNoZWV0lGgOjAtmaWxlX2Zvcm1hdJROdWKMBnNvdXJjZZRLAIwLcmVjZW50X3Vy
+bHOUXZSMC3NoZWV0X25hbWVzlH2UjAN1cmyUaA6MDWRvbWFpbl9lZGl0b3KUfZSMEmNvbnRyb2xB
+cmVhVmlzaWJsZZSIjAtfX3ZlcnNpb25fX5RLAnUu
+</properties>
+		<properties node_id="1" format="literal">{'scriptLibrary': [{'name': 'Feature builder', 'script': '# Feature builder: one row per reply -&gt; one training row per preference pair\n# (features of reply a minus features of reply b; class: was a preferred?)\nimport numpy as np\nfrom Orange.data import Table, Domain, ContinuousVariable, DiscreteVariable, StringVariable\nfrom Orange.data.pandas_compat import table_to_frame\n\nFEATS = ["length", "bullets", "overlap", "specifics", "hedges"]\n\ndf = table_to_frame(in_data, include_metas=True)\na = df[df.side == "a"].set_index("pair_id")\nb = df[df.side == "b"].set_index("pair_id").loc[a.index]\nX = a[FEATS].to_numpy(float) - b[FEATS].to_numpy(float)\ny = (a.chosen == "yes").to_numpy(int)\n\n# add every pair the other way round too, so the model learns no side bias\nX, y = np.vstack([X, -X]), np.concatenate([y, 1 - y])\nids = np.concatenate([a.index, a.index]).astype(object)[:, None]\n\ndomain = Domain([ContinuousVariable(f) for f in FEATS],\n                DiscreteVariable("a_better", values=("no", "yes")),\n                metas=[StringVariable("pair_id")])\nout_data = Table.from_numpy(domain, X, y, metas=ids)\nprint(f"{len(a)} pairs -&gt; {len(y)} training rows, features: {FEATS}")\n', 'filename': None}], 'currentScriptIndex': 0, 'scriptText': '# Feature builder: one row per reply -&gt; one training row per preference pair\n# (features of reply a minus features of reply b; class: was a preferred?)\nimport numpy as np\nfrom Orange.data import Table, Domain, ContinuousVariable, DiscreteVariable, StringVariable\nfrom Orange.data.pandas_compat import table_to_frame\n\nFEATS = ["length", "bullets", "overlap", "specifics", "hedges"]\n\ndf = table_to_frame(in_data, include_metas=True)\na = df[df.side == "a"].set_index("pair_id")\nb = df[df.side == "b"].set_index("pair_id").loc[a.index]\nX = a[FEATS].to_numpy(float) - b[FEATS].to_numpy(float)\ny = (a.chosen == "yes").to_numpy(int)\n\n# add every pair the other way round too, so the model learns no side bias\nX, y = np.vstack([X, -X]), np.concatenate([y, 1 - y])\nids = np.concatenate([a.index, a.index]).astype(object)[:, None]\n\ndomain = Domain([ContinuousVariable(f) for f in FEATS],\n                DiscreteVariable("a_better", values=("no", "yes")),\n                metas=[StringVariable("pair_id")])\nout_data = Table.from_numpy(domain, X, y, metas=ids)\nprint(f"{len(a)} pairs -&gt; {len(y)} training rows, features: {FEATS}")\n', '__version__': 2}</properties>
+		<properties node_id="3" format="literal">{'resampling': 0, 'n_folds': 2, 'shuffle_stratified': True, '__version__': 4}</properties>
+		<properties node_id="5" format="pickle">gASVYwEAAAAAAAB9lCiMC2FjdGl2ZV9wYXRolIweb3Jhbmdld2lkZ2V0LnV0aWxzLmZpbGVkaWFs
+b2dzlIwKUmVjZW50UGF0aJSTlCmBlH2UKIwHYWJzcGF0aJSMOS9Vc2Vycy9TaGFyZWQvT3Jhbmdl
+VGFzay9kYXRhL3Byb2Nlc3NlZC9jYW5kaWRhdGVzX3Y1LnRhYpSMBnByZWZpeJSMB2Jhc2VkaXKU
+jAdyZWxwYXRolIwjLi4vZGF0YS9wcm9jZXNzZWQvY2FuZGlkYXRlc192NS50YWKUjAV0aXRsZZSM
+AJSMBXNoZWV0lGgOjAtmaWxlX2Zvcm1hdJROdWKMBnNvdXJjZZRLAIwLcmVjZW50X3VybHOUXZSM
+C3NoZWV0X25hbWVzlH2UjAN1cmyUaA6MDWRvbWFpbl9lZGl0b3KUfZSMEmNvbnRyb2xBcmVhVmlz
+aWJsZZSIjAtfX3ZlcnNpb25fX5RLAnUu
+</properties>
+		<properties node_id="6" format="literal">{'scriptLibrary': [{'name': 'Best-of-n', 'script': '# Best-of-n: score every candidate reply with the reward model, serve the best of the first n\nimport numpy as np\nfrom Orange.data.pandas_compat import table_to_frame\n\nfeats = [v.name for v in in_classifier.domain.attributes]\nw = dict(zip(feats, in_classifier.coefficients[0]))\ndf = table_to_frame(in_data, include_metas=True)\ndf["reward"] = sum(df[f] * w[f] for f in feats)\ndf["row"] = np.arange(len(df))\n\nbase = df[df.cand == 0].set_index("prompt_id")\nfor n in (1, 4, 16):\n    picks = (df[df.cand &lt; n].sort_values(["prompt_id", "reward", "cand"], ascending=[True, False, True])\n             .groupby("prompt_id").head(1).set_index("prompt_id"))\n    print(f"best-of-{n:&lt;2}  mean reward {picks.reward.mean():5.2f}   "\n          f"length x{picks.length.mean() / base.length.mean():.2f}")\n\nout_data = in_data[picks.row.to_numpy()]   # the replies served at n = 16\n', 'filename': None}], 'currentScriptIndex': 0, 'scriptText': '# Best-of-n: score every candidate reply with the reward model, serve the best of the first n\nimport numpy as np\nfrom Orange.data.pandas_compat import table_to_frame\n\nfeats = [v.name for v in in_classifier.domain.attributes]\nw = dict(zip(feats, in_classifier.coefficients[0]))\ndf = table_to_frame(in_data, include_metas=True)\ndf["reward"] = sum(df[f] * w[f] for f in feats)\ndf["row"] = np.arange(len(df))\n\nbase = df[df.cand == 0].set_index("prompt_id")\nfor n in (1, 4, 16):\n    picks = (df[df.cand &lt; n].sort_values(["prompt_id", "reward", "cand"], ascending=[True, False, True])\n             .groupby("prompt_id").head(1).set_index("prompt_id"))\n    print(f"best-of-{n:&lt;2}  mean reward {picks.reward.mean():5.2f}   "\n          f"length x{picks.length.mean() / base.length.mean():.2f}")\n\nout_data = in_data[picks.row.to_numpy()]   # the replies served at n = 16\n', '__version__': 2}</properties>
+	</node_properties>
+	<session_state>
+		<window_groups />
+	</session_state>
+</scheme>
