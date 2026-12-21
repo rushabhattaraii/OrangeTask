@@ -25,3 +25,9 @@
     handling time and token cost; much shorter ones drop needed steps);
   - n at most **16** (latency budget of the reply path).
 - QA audit scores are for evaluation only; they are never used to fit or tune the reward model.
+
+## Why this matters
+
+- The replies the reranker sends are logged and become the training data for the next version of the
+  assistant, so any reply trait the reward model wrongly favours is learned and amplified each round.
+  Check every serving change against the QA audit before it ships.
